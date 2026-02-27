@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>法语闪卡 - 家庭2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 25px;
+            color: #2b6cb0;
+            font-size: 24px;
+        }
+
+        .controls {
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: #4299e1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #3182ce;
+        }
+
+        .btn-secondary {
+            background-color: #718096;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #4a5568;
+        }
+
+        /* 闪卡网格布局 - 增加行间距，避免按钮被遮挡 */
+        .flashcards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px 20px; /* 行间距20px，列间距20px */
+            margin-bottom: 30px;
+        }
+
+        /* 卡片容器 - 重新规划尺寸，为按钮预留独立空间 */
+        .flashcard-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .flashcard-container {
+            perspective: 1000px;
+            height: 250px;
+            width: 100%; /* 卡片宽度占满容器 */
+            margin-bottom: 15px; /* 卡片和按钮之间的间距 */
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s ease;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* 标记已记住的卡片 */
+        .flashcard.known {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            font-size: 18px;
+        }
+
+        .front {
+            background-color: white;
+            color: #2b6cb0;
+            font-weight: bold;
+        }
+
+        .back {
+            background-color: #2b6cb0;
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-label {
+            font-size: 14px;
+            margin-bottom: 10px;
+            opacity: 0.7;
+        }
+
+        .progress {
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #4a5568;
+        }
+
+        /* 每张卡片的操作按钮 - 固定宽度，居中显示 */
+        .card-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 0 10px;
+            margin-bottom: 10px; /* 按钮底部间距，避免和下一行卡片重叠 */
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 14px;
+            flex: 1; /* 按钮平分宽度 */
+            max-width: 120px; /* 限制按钮最大宽度 */
+        }
+
+        .btn-success {
+            background-color: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #38a169;
+        }
+
+        .btn-danger {
+            background-color: #e53e3e;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c53030;
+        }
+
+        .empty-state {
+            font-size: 20px;
+            color: #718096;
+            padding: 50px;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>法语闪卡：家庭2</h1>
+        
+        <div class="controls">
+            <button class="btn btn-primary" id="shuffleBtn">打乱顺序</button>
+            <button class="btn btn-secondary" id="resetBtn">重置所有卡片</button>
+            <button class="btn btn-primary" id="flipAllBtn">全部翻面</button>
+        </div>
+
+        <div class="progress" id="progress">进度：14 / 14（已记住：0）</div>
+
+        <!-- 闪卡网格容器 -->
+        <div class="flashcards-grid" id="flashcardsGrid">
+            <!-- 卡片会通过JS动态生成 -->
+        </div>
+    </div>
+
+    <script>
+        // 替换后的词汇数据库（年龄/成长相关）
+        const vocabulary = [
+            { french: "moins...que (adv.)", chinese: "少于" },
+            { french: "plus...que (adv.)", chinese: "多于" },
+            { french: "jeune (adj.)", chinese: "年轻的" },
+            { french: "vieux (vieil 用于以元音或哑音 h 开头的阳性单数名词前), vieille (adj.)", chinese: "年老的" },
+            { french: "grandir (v.i)", chinese: "长高；长大" },
+            { french: "passer (v.t)", chinese: "度过" },
+            { french: "une enfance", chinese: "童年" },
+            { french: "habiter (v.t ou v.i)", chinese: "居住" },
+            { french: "adolescence", chinese: "少年时期" },
+            { french: "né,e (p.p. ou adj.)", chinese: "出生的" },
+            { french: "la date de naissance", chinese: "出生日期" },
+            { french: "l’anniversaire (n.m.)", chinese: "生日" },
+            { french: "morte (p.p. ou adj.)", chinese: "死亡的" },
+            { french: "décédé,e (p.p. ou adj.)", chinese: "去世的" }
+        ];
+
+        // 全局变量
+        let allCards = [...vocabulary];
+        let knownCardsCount = 0;
+        const flashcardsGrid = document.getElementById('flashcardsGrid');
+        const progressText = document.getElementById('progress');
+
+        // 初始化所有卡片
+        function initCards() {
+            knownCardsCount = 0;
+            flashcardsGrid.innerHTML = '';
+            
+            // 生成每张卡片
+            allCards.forEach((card, index) => {
+                // 外层包装器，包含卡片和按钮，确保按钮在卡片下方独立区域
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = 'flashcard-wrapper';
+                cardWrapper.dataset.index = index;
+
+                cardWrapper.innerHTML = `
+                    <div class="flashcard-container">
+                        <div class="flashcard" id="flashcard-${index}">
+                            <div class="card-face front">
+                                <span class="card-label">法语</span>
+                                <div class="french-word">${card.french}</div>
+                            </div>
+                            <div class="card-face back">
+                                <span class="card-label">中文</span>
+                                <div class="chinese-meaning">${card.chinese}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn btn-sm btn-success known-btn">记住了</button>
+                        <button class="btn btn-sm btn-danger flip-btn">翻面</button>
+                    </div>
+                `;
+
+                flashcardsGrid.appendChild(cardWrapper);
+
+                // 绑定卡片点击事件
+                const flashcard = document.getElementById(`flashcard-${index}`);
+                const knownBtn = cardWrapper.querySelector('.known-btn');
+                const flipBtn = cardWrapper.querySelector('.flip-btn');
+
+                // 点击卡片本身翻面
+                flashcard.addEventListener('click', () => {
+                    flashcard.classList.toggle('flipped');
+                });
+
+                // 翻面按钮事件
+                flipBtn.addEventListener('click', () => {
+                    flashcard.classList.toggle('flipped');
+                });
+
+                // 标记记住按钮事件
+                knownBtn.addEventListener('click', () => {
+                    flashcard.classList.add('known');
+                    knownCardsCount++;
+                    updateProgress();
+                });
+            });
+
+            updateProgress();
+        }
+
+        // 批量翻转所有卡片
+        function flipAllCards() {
+            const allFlashcards = document.querySelectorAll('.flashcard');
+            allFlashcards.forEach(card => {
+                card.classList.toggle('flipped');
+            });
+        }
+
+        // 更新进度显示
+        function updateProgress() {
+            const total = allCards.length;
+            progressText.textContent = `进度：${total - knownCardsCount} / ${total}（已记住：${knownCardsCount}）`;
+            
+            // 如果所有卡片都标记为记住，显示提示
+            if (knownCardsCount === total) {
+                flashcardsGrid.innerHTML = '<div class="empty-state">🎉 恭喜！所有单词已掌握！</div>';
+            }
+        }
+
+        // 打乱数组（Fisher-Yates 算法）
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // 事件监听
+        document.addEventListener('DOMContentLoaded', () => {
+            // 初始化卡片
+            initCards();
+
+            // 打乱顺序按钮
+            document.getElementById('shuffleBtn').addEventListener('click', () => {
+                allCards = shuffleArray(allCards);
+                initCards();
+            });
+
+            // 重置按钮
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                allCards = [...vocabulary];
+                initCards();
+            });
+
+            // 批量换面按钮
+            document.getElementById('flipAllBtn').addEventListener('click', flipAllCards);
+        });
+    </script>
+</body>
+</html>
